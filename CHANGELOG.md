@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.14.0
+
+- **A POKéMON out of the GLOBAL BOX counts in the Pokédex.** Reported as
+  "Pokémon from the GLOBAL BOX don't count as caught". The dex only learns a
+  species from a catch, a trade or an egg, and a withdrawal from the GLOBAL BOX
+  is none of those, so a POKéMON carried over from another save was in your
+  hands and never in your dex. Taking one out now marks it seen and caught.
+
+  On Gold the flag the dex reads is `caught`, not Red's `owned`, and writing
+  only the one it does not read was the half that survived the first attempt:
+  the Pokédex showed the species as seen. Each generation's own flag is
+  written now, and eggs are left alone — an egg is neither seen nor caught
+  until it hatches.
+
+- **And the ones already moved are counted too.** Loading a save sweeps the
+  party and every box once and marks whatever is there, so a save that took
+  POKéMON out before this release does not need them moved again. It writes
+  only flags that are not already set, and on Gold it records an UNOWN's
+  letter the way the cart does for a catch, so UNOWN MODE and the Ruins of
+  Alph count it.
+
+- **Picking one up and putting it back is not a catch.** A POKéMON lifted off
+  a GLOBAL page is credited at once (it can go straight into the party), so
+  putting it back — B, or closing the screen — now takes back the caught (or,
+  on Red, owned) flag that pick-up gave, unless another of that species is
+  still out of the box. It stays seen: you did see it.
+
 ## 1.13.0
 
 - **The GLOBAL BOX keeps its holes, and it sorts.** Reported together — "sort
