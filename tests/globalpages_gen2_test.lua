@@ -686,6 +686,53 @@ do
 end
 
 do
+  io.write("one moved from GLOBAL page to GLOBAL page is not caught\n")
+  -- SELECT on GLOBAL 1, A on GLOBAL 2 is a take and a put, and the POKeMON
+  -- is in the GLOBAL BOX the whole way: nothing about it reached this save.
+  reset()
+  local list = { mon("SQUIRTLE", "SHELL") }
+  for i = 2, 21 do list[i] = mon("PIDGEY", "P" .. i) end
+  greenCartHolding(list)
+  local save = newSave(1)
+  save.pokedex = { seen = {}, caught = {} }
+  local screen = screenOn(save)
+  screen.pane, screen.globalPage, screen.boxSlot = "box", 1, 1
+  screen:toggleMark()
+  eq(#screen.picked, 1, "SHELL is marked on GLOBAL 1")
+  screen.globalPage = 2
+  ok(screen:placeMarks(), "and A on GLOBAL 2 moves it there")
+  eq(screen.global:count(), 21, "every one of them is still in the GLOBAL BOX")
+  eq(#save.party, 1, "and none of them in the party")
+  ok(save.pokedex.seen.SQUIRTLE, "it was SEEN on the way")
+  ok(not save.pokedex.caught.SQUIRTLE,
+    "but not CAUGHT: it never left the GLOBAL BOX")
+
+  -- Wherever the deposit put it: a put with no cell aimed at takes the
+  -- lowest free one, which is the cell it left.
+  local onPage, at
+  for page = 1, screen.global:pages() do
+    for cell = 1, GlobalBox.PAGE do
+      local e = screen.global:at(page, cell)
+      if e and tostring(e.nickname) == "SHELL" then onPage, at = page, cell end
+    end
+  end
+  ok(at, "it is in the GLOBAL BOX")
+  screen.globalPage, screen.boxSlot = onPage, at
+  screen:grab()
+  ok(screen.held and save.pokedex.caught.SQUIRTLE,
+    "picked up again, it is CAUGHT while it is in hand")
+  screen:returnHeld()
+  ok(not save.pokedex.caught.SQUIRTLE, "and put back, it is not")
+
+  -- Marked out of the GLOBAL BOX into a real box, it is kept.
+  screen.pane, screen.globalPage, screen.boxSlot = "box", onPage, at
+  screen:toggleMark()
+  screen.globalPage, screen.boxIndex = nil, 1
+  ok(screen:placeMarks(), "marked into BOX 1, it moves")
+  ok(save.pokedex.caught.SQUIRTLE, "and that one is CAUGHT")
+end
+
+do
   io.write("and marking SOME of them leaves the right one behind\n")
   reset()
   greenCartHolding({ mon("CHARMANDER", "ONE"), mon("SQUIRTLE", "TWO"),
