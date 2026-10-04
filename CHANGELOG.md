@@ -23,9 +23,10 @@
 
 - **Picking one up and putting it back is not a catch.** A POKéMON lifted off
   a GLOBAL page is credited at once (it can go straight into the party), so
-  putting it back — B, or closing the screen — now takes back the caught (or,
-  on Red, owned) flag that pick-up gave, unless another of that species is
-  still out of the box. It stays seen: you did see it.
+  putting it back — B, closing the screen, or a marked move from one GLOBAL
+  page to another — now takes back the caught (or, on Red, owned) flag that
+  pick-up gave, unless another of that species is still out of the box. It
+  stays seen: you did see it.
 
 ## 1.13.0
 

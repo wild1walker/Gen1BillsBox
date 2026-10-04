@@ -1026,6 +1026,49 @@ do
 end
 
 do
+  io.write("but one moved from GLOBAL page to GLOBAL page never left it\n")
+  -- SELECT on GLOBAL 1, A on GLOBAL 2 is a take and a put, and the POKeMON
+  -- is in the GLOBAL BOX the whole way: nothing about it reached this save.
+  reset()
+  local list = { mon("SQUIRTLE", "SHELL") }
+  for i = 2, 21 do list[i] = mon("PIDGEY", "P" .. i) end
+  otherCartHoldingList(list)
+  local save = newSave(1)
+  save.pokedex = { seen = {}, owned = {} }
+  local screen = screenOn(save)
+  screen.pane, screen.globalPage, screen.boxSlot = "box", 1, 1
+  screen:toggleMark()
+  eq(#screen.picked, 1, "SHELL is marked on GLOBAL 1")
+  screen.globalPage = 2
+  said = {}
+  ok(screen:placeMarks(), "and A on GLOBAL 2 moves it there")
+  eq(#said, 0, "with nothing refused")
+  eq(screen.global:count(), 21, "every one of them is still in the GLOBAL BOX")
+  eq(#save.party, 1, "and none of them in the party")
+  ok(save.pokedex.seen.SQUIRTLE, "it was SEEN on the way")
+  ok(not save.pokedex.owned.SQUIRTLE,
+    "but not OWNED: it never left the GLOBAL BOX")
+
+  -- and the next pick-up of it still takes its own credit back
+  -- Wherever the deposit put it: a put with no cell aimed at takes the
+  -- lowest free one, which is the cell it left.
+  local onPage, at
+  for page = 1, screen.global:pages() do
+    for cell = 1, GlobalBox.PAGE do
+      local e = screen.global:at(page, cell)
+      if e and tostring(e.nickname) == "SHELL" then onPage, at = page, cell end
+    end
+  end
+  ok(at, "it is in the GLOBAL BOX")
+  screen.globalPage, screen.boxSlot = onPage, at
+  screen:grab()
+  ok(screen.held and save.pokedex.owned.SQUIRTLE,
+    "picked up again, it is OWNED while it is in hand")
+  screen:returnHeld()
+  ok(not save.pokedex.owned.SQUIRTLE, "and put back, it is not")
+end
+
+do
   io.write("and a save with no dex at all is left alone\n")
   reset()
   otherCartHolding(mon("PIKACHU", "SPARK"))
