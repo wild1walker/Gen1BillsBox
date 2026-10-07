@@ -26,7 +26,8 @@
   putting it back — B, closing the screen, or a marked move from one GLOBAL
   page to another — now takes back the caught (or, on Red, owned) flag that
   pick-up gave, unless another of that species is still out of the box. It
-  stays seen: you did see it.
+  stays seen: you did see it. An EGG out of the box does not count as another
+  of its species: it was never a catch.
 
 - **Gold's box keeps a full-colour icon in colour on a newer engine.** The
   engine's party menu now hands back an icon's `trueColor` along with its
