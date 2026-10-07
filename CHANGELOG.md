@@ -28,6 +28,18 @@
   pick-up gave, unless another of that species is still out of the box. It
   stays seen: you did see it.
 
+- **Gold's box keeps a full-colour icon in colour on a newer engine.** The
+  engine's party menu now hands back an icon's `trueColor` along with its
+  frame, so a full-colour icon is drawn off the palette shader; the box's
+  "only the icon under the cursor walks" rule kept the first two answers and
+  dropped that one, on every Gold party screen, not just the box. It passes
+  everything through now.
+- **And its icons walk without a hitch at the cart's new speeds.** The same
+  engine walks a party icon at the cart's HP-band speed (9, 73 or 137 steps)
+  rather than a flat 16. The box's counter wrapped at 240 — a whole number of
+  16-step flips, so the walk never jumped — and no small wrap is a whole
+  number of all three, so it no longer wraps at all.
+
 ## 1.13.0
 
 - **The GLOBAL BOX keeps its holes, and it sorts.** Reported together — "sort

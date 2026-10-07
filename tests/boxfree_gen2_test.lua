@@ -326,9 +326,21 @@ do
 
   screen.pane, screen.boxSlot = "box", 2
   -- The screen hands the renderer its tick count UNDOUBLED (see update), so
-  -- the clock is the count.  24 puts an animating icon on frame 1 (>= 16) and
-  -- keeps the flash on its lit half (24 % FLASH_PERIOD = 0, under FLASH_ON).
-  screen.ticks = 24
+  -- the clock is the count.  The engine says how many steps a frame lasts --
+  -- ICON_FRAME_STEPS = 16 on an older one, the cart's HP-band speed
+  -- (`iconFrameSteps`, 9 for a healthy POKeMON) on a newer -- and one flip's
+  -- worth of steps puts an animating icon on frame 1.  24 is used where that
+  -- is 16, which also keeps the flash on its lit half (24 % FLASH_PERIOD = 0,
+  -- under FLASH_ON); otherwise the flip itself is, and is under FLASH_ON too.
+  local steps = type(PartyMenu.iconFrameSteps) == "function"
+    and PartyMenu.iconFrameSteps(mon("B")) or 16
+  -- The first count on the second frame that is also on the lit half.
+  local clock
+  for t = steps, 2 * steps - 1 do
+    if t % 24 < 16 and (steps ~= 16 or t == 24) then clock = t; break end
+  end
+  ok(clock ~= nil, "a clock on frame 1 and on the flash's lit half exists")
+  screen.ticks = clock or 24
   screen.icons.clock = screen.ticks
   local frames = paint()
   eq(#frames, 4, "four POKeMON, four icons")
@@ -387,13 +399,47 @@ do
   package.loaded["src.render.Assets"].image = function() return IMG end
   require("src.pokemon.Sprites").iconPath = function(_, _, p) return p or "p.png" end
 
-  screen.icons.clock = 16          -- an animating icon is on frame 1 here
+  -- One flip's worth of steps puts an animating icon on frame 1: 16 on an
+  -- older engine, the cart's HP-band speed for this POKeMON on a newer one.
+  local steps = type(PartyMenu.iconFrameSteps) == "function"
+    and PartyMenu.iconFrameSteps({}) or 16
+  screen.icons.clock = steps
   screen.icons.gen1wildAnimate = true
   local _, hovered = screen.icons:iconFor({})
   eq(hovered, 1, "the icon under the cursor walks")
   screen.icons.gen1wildAnimate = false
   local _, still = screen.icons:iconFor({})
   eq(still, 0, "and every other one rests on frame 0, with no bundle installed")
+
+  -- And whatever else the engine answers comes back with it: a newer one
+  -- hands back the icon's trueColor third, for drawIcon to keep a
+  -- full-colour icon off the palette shader.
+  local probe = setmetatable({ gen1wildAnimate = false, clock = 0 },
+                             { __index = PartyMenu })
+  local wrapped = PartyMenu.iconFor
+  local inner = debug and debug.getupvalue and (function()
+    for i = 1, 20 do
+      local name, value = debug.getupvalue(wrapped, i)
+      if name == nil then break end
+      if name == "baseIconFor" then return i, value end
+    end
+  end)
+  local slot, base = nil, nil
+  if inner then slot, base = inner() end
+  ok(slot ~= nil, "the rule wraps the engine's iconFor and can be seen to")
+  if slot then
+    debug.setupvalue(wrapped, slot, function() return "IMG", 1, "TRUE", "MORE" end)
+    local a, b, c, d = wrapped(probe, {})
+    eq(a, "IMG", "the image comes back")
+    eq(b, 0, "on frame 0, since it is not hovered")
+    eq(c, "TRUE", "and the engine's third answer comes back with it")
+    eq(d, "MORE", "and anything after that")
+    probe.gen1wildAnimate = true
+    a, b, c = wrapped(probe, {})
+    eq(b, 1, "a hovered one keeps the engine's frame")
+    eq(c, "TRUE", "and its third answer")
+    debug.setupvalue(wrapped, slot, base)
+  end
 end
 
 -- The screen no longer carries a second drawing pass for the held POKeMON.
@@ -462,11 +508,15 @@ do
      "the renderer's clock is this screen's own tick count")
   ok(src:find("self.icons.clock = self.ticks * 2", 1, true) == nil,
      "and nothing doubles it")
-  local ticks = tonumber(src:match("local TICKS%s*=%s*(%d+)"))
-  ok(ticks ~= nil, "the counter's period is readable")
-  eq(ticks % 16, 0,
-     ("%d ticks is a whole number of 16-step flips, so the walk does not "
-      .. "jump when the counter wraps"):format(ticks or 0))
+  -- The counter has no period at all.  It used to wrap at 240, fifteen
+  -- whole 16-step flips; a newer engine flips at the cart's HP-band speed --
+  -- 9, 73 or 137 steps -- and no small wrap is a whole number of all of
+  -- them, so the walk would jump at the seam.  A count that only grows has
+  -- no seam.
+  ok(src:find("self.ticks = self.ticks + 1", 1, true) ~= nil,
+     "the counter only counts up")
+  ok(src:match("self%.ticks%s*=%s*%(self%.ticks%s*%+%s*1%)%s*%%") == nil,
+     "and is never wrapped, so the walk has no seam to jump at")
 end
 
 io.write(("boxfree: %d passed, %d failed\n"):format(passed, failed))
