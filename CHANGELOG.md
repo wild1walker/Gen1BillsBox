@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.14.1
+
+- **The box opens again on Gold, Silver and Crystal.** Newer versions of the
+  game read the word BOX off the cartridge, and this mod was not handing over
+  what it needs to find it, so opening the box stopped the game while any box
+  still had its own name.
+- **A POKéMON from Gold, Silver or Crystal comes out of the GLOBAL BOX on Red,
+  Blue and Yellow again.** Since game version 0.4.0 every one of them was
+  refused. They were never lost, only kept in the box. A species or a move
+  Red does not know is still refused, as before.
+- A POKéMON put into a Gold box has its PP refilled from the game's own move
+  list, as the game's PC does.
+
 ## 1.14.0
 
 - **A POKéMON out of the GLOBAL BOX counts in the Pokédex.** Reported as

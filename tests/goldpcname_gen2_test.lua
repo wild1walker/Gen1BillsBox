@@ -68,6 +68,16 @@ _G.love = {
 require("src.core.Logger").warn = noop
 require("src.core.GameVersion").set("crystal")
 
+-- The menu asks for an ENGINE flag by name, and the number behind the name
+-- comes off the cartridge at boot.  An engine from before that has no such
+-- module and needs nothing.
+do
+  local found, EngineFlags = pcall(require, "src.core.gen2.EngineFlags")
+  if found and type(EngineFlags) == "table" and EngineFlags.bind then
+    EngineFlags.bind({ "ENGINE_POKEGEAR", "ENGINE_POKEDEX" })
+  end
+end
+
 local Center = require("src.ui.gen2.CenterPcMenu")
 
 -- ---- the shipped wrap, read out of main.lua rather than restated here
@@ -118,8 +128,16 @@ local renameGoldPcMenu = chunk(
 
 -- ---- before the wrap: the cart's own words
 
+-- the menu's words come off the cartridge; these are the cartridge's
+local DATA = { text = setmetatable({
+  ["PokemonCenterPC.String_BillsPC"] = "BILL's PC",
+  ["PokemonCenterPC.String_PlayersPC"] = "{PLAYER}'s PC",
+  ["PokemonCenterPC.String_OaksPC"] = "PROF.OAK's PC",
+  ["PokemonCenterPC.String_TurnOff"] = "TURN OFF",
+}, { __index = function(_, label) return tostring(label) end }) }
+
 local function entriesFor(save)
-  local screen = setmetatable({ save = save }, { __index = Center })
+  local screen = setmetatable({ save = save, data = DATA }, { __index = Center })
   screen:buildEntries()
   local byId = {}
   for _, entry in ipairs(screen.entries or {}) do byId[entry.id] = entry.label end
@@ -128,7 +146,8 @@ end
 
 local SAVE = {
   player = { name = "GOLD" },
-  engineFlags = { POKEDEX = true },
+  -- by name for an engine that keeps it so, by number for one that asks
+  engineFlags = { POKEDEX = true, [1] = true },
   hallOfFame = { count = 0 },
 }
 

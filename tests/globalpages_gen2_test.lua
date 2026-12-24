@@ -302,7 +302,9 @@ do
     ok(body and body:find("if not %(oldStats and oldStats%.hp%) then") ~= nil,
       "and reaches for the Gen 1 dataset only when the stats are missing")
     local one = engine:match("function Convert%.toGen1.-\nend\n")
-    ok(one and one:find("gen1Data%.pokemon%[mon%.species%]") ~= nil,
+    -- by either spelling: the lookup has a helper of its own now
+    ok(one and (one:find("gen1Data%.pokemon%[mon%.species%]")
+                or one:find("destinationSpecies%(.-gen1Data%)")) ~= nil,
       "while toGen1 needs it outright, which is the direction that pays")
   end
 end
